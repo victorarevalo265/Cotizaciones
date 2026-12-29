@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cotizador de impresión 3D</title>
+<meta name="claude:search" content="Cotizador de impresiones 3D en quetzales. Se escriben el tiempo de impresión, los gramos y el tiempo de trabajo, y calcula filamento, luz, desgaste de la impresora, fallas, ganancia y precio final. Permite varios ítems y copias y descarga la cotización en PDF. Muestra el precio como una torre de capas de colores. Calculadora de costos, presupuesto, 3D print cost calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131f);--ink:light-dark(#12162b,#eef0fb);--soft:light-dark(#565c78,#a9afcc);--line:light-dark(#c9cde0,#3a4060);--field:light-dark(#ffffff,#1a1f33);--blue:light-dark(#2340d8,#1b2f9e);--link:light-dark(#2340d8,#9db0ff);--tint:light-dark(#eef0ff,#181d31);--bad:light-dark(#b3201a,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4.5vw,42px);line-height:1.05;font-weight:700}h2{font-size:24px;line-height:1.15}h3{font-size:17px}
+.wrap{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+label,.lab{display:block;font-size:14px;color:var(--soft)}
+input:not([type=checkbox]),select,textarea{width:100%;height:46px;margin-top:4px;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:500 16px Rubik,system-ui,sans-serif}
+textarea{height:76px;padding:10px 12px;resize:vertical}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:500 15px Rubik,system-ui,sans-serif;cursor:pointer}
+button:hover{border-color:currentColor}
+:focus-visible{outline:3px solid #ff8a1f;outline-offset:2px}
+.soft{color:var(--soft);font-size:14px}.unit{position:relative;display:block}.unit input{padding-right:46px!important}.unit i{position:absolute;right:12px;top:16px;font-style:normal;font-size:14px;color:var(--soft);pointer-events:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-block:26px 20px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);gap:32px;align-items:start;padding-bottom:48px}
+.item{padding:20px 0 22px;border-top:2px solid var(--ink)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:14px}
+.g>*{grid-column:span 2}.g .half{grid-column:span 3}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.step{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:6px;margin-top:4px}.step input{margin:0!important;text-align:center;padding:0 4px!important}.step button{padding:0;font-size:20px;height:46px}
+.seg{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--tint)}
+.seg div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-top:14px;font-weight:500}
+.add{width:100%;min-height:52px;border-style:dashed}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.g>*,.g .half{grid-column:span 3}.g .wide{grid-column:1/-1}}
+</style>
+<header><div class="wrap">
+  <div><h1>Cotizador de impresión 3D</h1><p class="soft" style="margin-top:8px;font-size:16px">Escribe tiempo, gramos y tu trabajo. Lo demás ya está puesto.</p></div>
+  <button id="nueva">Nueva cotización</button>
+</div></header>
+
+<div class="wrap"><main>
+<section aria-label="Piezas">
+  <p id="ej" class="soft" style="margin-bottom:10px" hidden>La pieza de abajo es un ejemplo: escribe encima.</p>
+  <div id="items"></div>
+  <button id="add" class="add">+ Agregar otro ítem</button>
+<div class="cli">
+  <h2>Datos para el PDF</h2>
+  <p class="soft" style="margin-top:6px">El cliente ve piezas y precios; nunca tus costos ni tu ganancia.</p>
+  <div class="cols">
+    <section><label>Cliente<input id="cliente" data-s="cliente" placeholder="Nombre del cliente"></label>
+      <div class="two"><label>Cotización No.<input id="num" data-s="num" inputmode="numeric"></label><label>Válida por<span class="unit"><input id="dias" data-c="dias" inputmode="numeric"><i>días</i></span></label></div></section>
+    <section><label>Tu nombre o marca<input id="marca" data-c="marca"></label><label>Tu teléfono o correo<input id="contacto" data-c="contacto" placeholder="Opcional"></label></section>
+    <section><label>Notas<textarea id="notas" data-s="notas" placeholder="Ej. Entrega en 3 días, 50% de anticipo"></textarea></label>
+      <label class="chk"><input type="checkbox" id="detalle" data-c="detalle">Mostrar tiempo y gramos en el PDF</label></section>
+  </div>
+</div>
+</section>
+
+<style>
+.res{background:var(--blue);color:#fff;border-radius:16px;padding:24px;position:sticky;top:16px}
+.res .lab{color:#dfe4ff}
+.big{font-size:clamp(44px,6vw,62px);line-height:1;font-weight:700;margin:4px 0 6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.gan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.gan button,.gan label{color:#fff;border:1.5px solid #8c9dff;border-radius:8px;min-height:74px;padding:8px 6px;text-align:center;font-size:13px;line-height:1.3;display:block;width:100%}
+.gan b{display:block;font-size:19px}
+.gan [aria-pressed=true],.gan .on{background:#fff;color:#12162b;border-color:#fff}
+.gan label input{height:32px;margin:3px 0 0;padding:0 4px;text-align:center;background:#fff;color:#12162b;border-color:#8c9dff}
+.tower{margin-top:22px}
+.lay{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;color:#12162b;font-weight:500;font-size:15px;border-radius:9px;background-image:repeating-linear-gradient(#0000 0 5px,#0000001c 5px 6px);transition:height .25s}
+.lay span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}.lay small{font-weight:400;font-size:13px}
+.bed{height:12px;margin:2px -10px 0;border-radius:3px;background:#0c1026}
+.noz{display:block;margin:0 auto -1px 62%}
+.pdf{width:100%;min-height:54px;margin-top:20px;background:#ff8a1f;border-color:#ff8a1f;color:#12162b;font-size:17px;font-weight:700}
+.msg{margin-top:10px;font-size:15px;min-height:22px}
+.bar{display:none}
+@media(max-width:860px){.res{position:static}.bar{display:flex;position:sticky;bottom:0;z-index:5;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--blue);color:#fff;font-weight:700;font-size:22px}.bar button{color:#12162b;background:#ff8a1f;border-color:#ff8a1f}}
+</style>
+<section class="res" aria-label="Precio">
+  <span class="lab">Precio a cobrar</span>
+  <div class="big" id="total" aria-live="polite"></div>
+  <p id="gana"></p>
+  <div class="lab" style="margin-top:18px">¿Cuánto le quieres ganar?</div>
+  <div class="gan" id="gan"></div>
+  <div class="tower" aria-label="De qué se compone el precio">
+    <svg class="noz" width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><path d="M6 0h32v16H6z" fill="#c9cde0"/><path d="M24 0h14v16H24z" fill="#9aa1c2"/><path d="M10 16h24l-8 14h-8z" fill="#e2a63a"/><path d="M24 16h10l-8 14h-2z" fill="#b97d1c"/><path d="M20 30h4v6h-4z" fill="#3ddc97"/></svg>
+    <div id="tower"></div><div class="bed"></div>
+  </div>
+  <button class="pdf" id="pdf">Descargar PDF</button>
+  <p class="msg" id="msg" role="status"></p>
+</section>
+</main></div>
+
+<style>
+.band{background:var(--tint);padding-block:40px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:36px;margin-top:22px}
+.cols section{display:grid;gap:12px;align-content:start}
+.cli{margin-top:36px}.cli .cols{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px 14px;margin-top:14px}.cli section:last-child{grid-column:1/-1}.fix{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.out{font-size:15px}.out b{font-size:22px;display:block}
+.fil{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end}.fil button{padding:0;height:46px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:16px}.chk input{width:22px;height:22px;accent-color:#2340d8;flex:none}
+</style>
+<div class="band"><div class="wrap">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><h2>Tus valores fijos</h2><button id="reset">Volver a los originales</button></div>
+  <p class="soft" style="margin-top:6px">Se guardan en este navegador. Cámbialos solo cuando cambie algo.</p>
+  <div class="cols fix">
+    <section><h3>Filamentos</h3><div id="fils" style="display:grid;gap:12px"></div><button id="addfil">+ Agregar filamento</button><p class="soft">El precio del PLA es el tuyo. PETG y TPU son estimados: corrígelos con lo que pagues.</p></section>
+    <section><h3>Luz</h3><p class="out"><b id="oluz"></b>por hora de impresión</p>
+      <div class="two"><label>Precio del kWh<span class="unit"><input id="kwh" data-c="kwh" inputmode="decimal"><i>Q</i></span></label><label>Consumo de la A1<span class="unit"><input id="watts" data-c="watts" inputmode="decimal"><i>W</i></span></label></div>
+      <p class="soft">Tu recibo: Q532.05 ÷ 292 kWh = Q1.82, con IVA y tasa municipal. 95 W es el promedio que publica Bambu Lab para PLA.</p></section>
+    <section><h3>Impresora</h3><p class="out"><b id="omaq"></b>por hora de impresión</p>
+      <div class="two"><label>Costo<span class="unit"><input id="maq" data-c="maq" inputmode="decimal"><i>Q</i></span></label><label>Recuperar en<span class="unit"><input id="anios" data-c="anios" inputmode="decimal"><i>años</i></span></label>
+      <label>Uso al día<span class="unit"><input id="hdia" data-c="hdia" inputmode="decimal"><i>h</i></span></label><label>Repuestos al año<span class="unit"><input id="mant" data-c="mant" inputmode="decimal"><i>Q</i></span></label></div>
+      <p class="soft">Uso y repuestos son supuestos. Si imprimes menos horas al día, cada hora debe costar más.</p></section>
+    <section><h3>Trabajo, fallas y redondeo</h3>
+      <div class="two"><label>Tu hora de trabajo<span class="unit"><input id="hora" data-c="hora" inputmode="decimal"><i>Q</i></span></label><label>Reserva por fallas<span class="unit"><input id="falla" data-c="falla" inputmode="decimal"><i>%</i></span></label></div>
+      <label>Redondear cada pieza hacia arriba<select id="red" data-c="red"><option value="0">Sin redondear</option><option value="0.5">A Q0.50</option><option value="1">A Q1</option><option value="5">A Q5</option></select></label>
+      <label class="chk"><input type="checkbox" id="iva" data-c="iva">Sumar IVA (solo si facturas)</label>
+      <label>Porcentaje de IVA<span class="unit"><input id="ivap" data-c="ivap" inputmode="decimal"><i>%</i></span></label></section>
+  </div>
+</div></div>
+<div class="bar"><span><span id="total2"></span><small id="msg2" style="display:block;font-size:13px;font-weight:400"></small></span><button id="pdf2">Descargar PDF</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='cotizador3d-v1', copy=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// "7,000" son siete mil; "1,5" es uno y medio
+const n=v=>{let s=String(v??'').trim().replace(/[Q\s]/gi,'');s=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,''):s.replace(',','.');const x=parseFloat(s);return isFinite(x)&&x>0?x:0};
+const r2=x=>Math.round((x+1e-9)*100)/100;
+const Q=x=>'Q'+r2(x).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const BASE={fils:[{id:'pla',n:'PLA',p:'250',g:'1000'},{id:'petg',n:'PETG',p:'250',g:'1000'},{id:'tpu',n:'TPU',p:'300',g:'1000'}],kwh:'1.82',watts:'95',maq:'7000',anios:'2',hdia:'6',mant:'350',hora:'20',falla:'10',red:'1',iva:false,ivap:'12',marca:'Víctor Arévalo',contacto:'',dias:'15',detalle:true};
+const PCT=[[20,'Amigos'],[32,'Económico'],[50,'Recomendado'],[75,'Con diseño'],[100,'Urgente']];
+let uid=Date.now();
+const blank=()=>({id:'i'+uid++,name:'',h:'',m:'',g:'',fil:S.c.fils[0].id,lab:'15',ext:'',qty:'1',mode:'una'});
+let S={c:copy(BASE),items:[],pct:50,otro:'',cliente:'',num:'1',notas:''}, undo=null;
+S.items=[{...blank(),name:'Pieza de ejemplo',h:'3',m:'30',g:'85',ex:true}];
+
+const rates=()=>{const c=S.c,hrs=n(c.anios)*365*n(c.hdia);return{luz:n(c.watts)/1000*n(c.kwh),maq:hrs?(n(c.maq)+n(c.mant)*n(c.anios))/hrs:0}};
+const qty=i=>Math.max(1,Math.floor(n(i.qty)));
+const hrs=i=>n(i.h)+n(i.m)/60;
+function calc(i,pct){
+  const c=S.c,R=rates(),q=qty(i),k=i.mode==='todas'?1:q,f=c.fils.find(x=>x.id===i.fil)||c.fils[0],h=hrs(i)*k;
+  const fil=n(f.g)?n(i.g)*k*n(f.p)/n(f.g):0,luz=h*R.luz,maq=h*R.maq,falla=(fil+luz+maq)*n(c.falla)/100,lab=n(i.lab)*k/60*n(c.hora),ext=n(i.ext)*k;
+  const cost=fil+luz+maq+falla+lab+ext,st=n(c.red);let u=cost/q*(1+pct/100);
+  u=st?r2(Math.ceil(r2(u)/st-1e-9)*st):r2(u);
+  return{fil,luz,maq,falla,lab,ext,cost,q,u,tot:r2(u*q),h,g:n(i.g)*k,f:f.n};
+}
+function sum(pct){
+  const t={fil:0,luz:0,maq:0,falla:0,lab:0,ext:0,cost:0,tot:0};
+  t.rows=S.items.map(i=>calc(i,pct));t.rows.forEach(x=>{for(const k in t)if(k!=='rows')t[k]+=x[k]});
+  t.iva=S.c.iva?r2(t.tot*n(S.c.ivap)/100):0;t.total=r2(t.tot+t.iva);return t;
+}
+const fmtT=h=>{const m=Math.round(h*60);return (m>=60?Math.floor(m/60)+' h':'')+(m%60||m<60?(m>=60?' ':'')+m%60+' min':'')};
+
+const inp=(i,k,u,ph='0')=>`<input id="${i.id}-${k}" data-i="${i.id}" data-k="${k}" inputmode="decimal" placeholder="${ph}" value="${esc(i[k])}">${u?`<i>${u}</i>`:''}`;
+function drawItems(){
+  $('items').innerHTML=S.items.map((i,x)=>`<article class="item">
+  <div class="top"><label>Pieza<input id="${i.id}-name" data-i="${i.id}" data-k="name" placeholder="Nombre de la pieza" value="${esc(i.name)}"></label>
+  <div style="display:flex;gap:8px"><button data-dup="${i.id}">Duplicar</button>${S.items.length>1?`<button data-del="${i.id}" aria-label="Quitar ítem ${x+1}">Quitar</button>`:''}</div></div>
+  <div class="g">
+   <div class="half"><span class="lab">Tiempo de impresión</span><div class="two"><label class="unit" aria-label="Horas de impresión">${inp(i,'h','h')}</label><label class="unit" aria-label="Minutos de impresión">${inp(i,'m','min')}</label></div></div>
+   <label class="half">Filamento usado<span class="unit">${inp(i,'g','g')}</span></label>
+   <label class="half">Tipo de filamento<select id="${i.id}-fil" data-i="${i.id}" data-k="fil">${S.c.fils.map(f=>`<option value="${esc(f.id)}"${f.id===i.fil?' selected':''}>${esc(f.n||'Sin nombre')}</option>`).join('')}</select></label>
+   <label class="half">Tu trabajo (preparar y limpiar)<span class="unit">${inp(i,'lab','min')}</span></label>
+   <label class="half">Extras (tornillos, empaque)<span class="unit">${inp(i,'ext','Q')}</span></label>
+   <div class="half"><label for="${i.id}-qty">Copias</label><div class="step"><button data-q="-1" data-i="${i.id}" aria-label="Menos copias">−</button>${inp(i,'qty','','1')}<button data-q="1" data-i="${i.id}" aria-label="Más copias">+</button></div></div>
+  </div>
+  <div class="seg" id="${i.id}-seg"${qty(i)>1?'':' hidden'}>Los datos que escribiste son de:<div><button data-mode="una" data-i="${i.id}" aria-pressed="${i.mode==='una'}">Una sola pieza</button><button data-mode="todas" data-i="${i.id}" aria-pressed="${i.mode==='todas'}">Todas las copias juntas</button></div></div>
+  <p class="sum"><span class="soft" id="${i.id}-o1"></span><span id="${i.id}-o2"></span></p></article>`).join('');
+}
+function drawFils(){
+  $('fils').innerHTML=S.c.fils.map((f,x)=>`<div class="fil"><label>Tipo<input id="f${x}n" data-f="${x}" data-k="n" value="${esc(f.n)}"></label><label>Rollo Q<input id="f${x}p" data-f="${x}" data-k="p" inputmode="decimal" value="${esc(f.p)}"></label><label>Gramos<input id="f${x}g" data-f="${x}" data-k="g" inputmode="decimal" value="${esc(f.g)}"></label><button data-delf="${x}" aria-label="Quitar ${esc(f.n)}"${S.c.fils.length<2?' disabled':''}>×</button></div>`).join('');
+}
+function drawGan(){
+  $('gan').innerHTML=PCT.map(([p,l])=>`<button data-p="${p}"><b>${p}%</b>${l}<br><span></span></button>`).join('')+`<label id="olab">Otro %<input id="otro" inputmode="decimal" placeholder="%" value="${esc(S.otro)}"></label>`;
+}
+function fields(){document.querySelectorAll('[data-c],[data-s]').forEach(e=>{const v=e.dataset.c?S.c[e.dataset.c]:S[e.dataset.s];if(e.type==='checkbox')e.checked=!!v;else e.value=v??''})}
+function update(){
+  const t=sum(S.pct),R=rates();
+  $('total').textContent=$('total2').textContent=Q(t.total);
+  $('gana').textContent=`Te cuesta ${Q(t.cost)} y ganas ${Q(t.tot-t.cost)}, aparte de tu trabajo.`;
+  const isP=PCT.some(p=>p[0]===S.pct)&&!S.otro;
+  $('gan').querySelectorAll('button').forEach(b=>{const p=+b.dataset.p;b.setAttribute('aria-pressed',isP&&p===S.pct);b.querySelector('span').textContent=Q(sum(p).total)});
+  $('olab').className=isP?'':'on';
+  const L=[['IVA',t.iva,'#c9cde0'],['Tu ganancia',t.tot-t.cost,'#3ddc97'],['Extras',t.ext,'#ffffff'],['Tu trabajo',t.lab,'#ff9ec4'],['Reserva por fallas',t.falla,'#c7a6ff'],['Impresora',t.maq,'#ffd23f'],['Luz',t.luz,'#7fe3ff'],['Filamento',t.fil,'#ff8a1f']].filter(l=>l[1]>.004);
+  $('tower').innerHTML=L.map(l=>`<div class="lay" style="background-color:${l[2]};height:${32+Math.round(l[1]/(t.total||1)*130)}px"><span>${l[0]}</span><span>${Q(l[1])} <small>${(l[1]/(t.total||1)*100).toFixed(0)}%</small></span></div>`).join('');
+  S.items.forEach((i,x)=>{const a=t.rows[x];$(i.id+'-seg').hidden=a.q<2;$(i.id+'-o1').textContent=`${fmtT(a.h)}, ${+a.g.toFixed(1)} g de ${a.f}${a.q>1?' en total':''}`;$(i.id+'-o2').textContent=a.q>1?`${a.q} × ${Q(a.u)} = ${Q(a.tot)}`:Q(a.tot)});
+  $('oluz').textContent=Q(R.luz);$('omaq').textContent=Q(R.maq);$('ej').hidden=!S.items.some(i=>i.ex);
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+function all(){drawItems();drawFils();drawGan();fields();update()}
+function say(t,un){const m=$('msg');m.textContent=$('msg2').textContent=t;undo=un||null;if(un){const b=document.createElement('button');b.textContent='Deshacer';b.style.cssText='margin-left:10px;color:#fff;border-color:#8c9dff';b.onclick=()=>{S=undo;all();say('Listo, recuperado.')};m.append(b)}}
+const find=id=>S.items.find(i=>i.id===id);
+
+addEventListener('input',e=>{const d=e.target.dataset,v=e.target.type==='checkbox'?e.target.checked:e.target.value;
+  if(e.target.id==='otro'){S.otro=v;S.pct=v.trim()?n(v):50}
+  else if(d.f){S.c.fils[d.f][d.k]=v;if(d.k==='n')drawItems()}
+  else if(d.i){const i=find(d.i);i[d.k]=v;delete i.ex}
+  else if(d.c)S.c[d.c]=v;else if(d.s)S[d.s]=v;else return;
+  update()});
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.q){const i=find(d.i);i.qty=String(Math.max(1,qty(i)+ +d.q));$(i.id+'-qty').value=i.qty;update()}
+  else if(d.mode){find(d.i).mode=d.mode;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));update()}
+  else if(d.dup){const x=S.items.findIndex(i=>i.id===d.dup),c={...S.items[x],id:'i'+uid++};delete c.ex;S.items.splice(x+1,0,c);drawItems();update();$(c.id+'-name').focus()}
+  else if(d.del){const old=copy(S);S.items=S.items.filter(i=>i.id!==d.del);drawItems();update();say('Ítem quitado.',old)}
+  else if(d.p){S.pct=+d.p;S.otro='';$('otro').value='';update()}
+  else if(d.delf){const old=copy(S);S.c.fils.splice(+d.delf,1);S.items.forEach(i=>{if(!S.c.fils.some(f=>f.id===i.fil))i.fil=S.c.fils[0].id});drawFils();drawItems();update();say('Filamento quitado.',old)}
+  else if(b.id==='add'){const i=blank();S.items.push(i);drawItems();update();$(i.id+'-name').focus()}
+  else if(b.id==='addfil'){S.c.fils.push({id:'f'+uid++,n:'Nuevo',p:'250',g:'1000'});drawFils();drawItems();update();$('f'+(S.c.fils.length-1)+'n').select()}
+  else if(b.id==='nueva'){const old=copy(S);S.items=[blank()];S.cliente=S.notas='';S.num=String((parseInt(S.num)||0)+1);S.pct=50;S.otro='';all();say('Cotización nueva.',old);$(S.items[0].id+'-name').focus()}
+  else if(b.id==='reset'){const old=copy(S);S.c={...copy(BASE),marca:S.c.marca,contacto:S.c.contacto};S.items.forEach(i=>{if(!S.c.fils.some(f=>f.id===i.fil))i.fil='pla'});all();say('Valores originales restaurados.',old)}
+  else if(b.id==='pdf'||b.id==='pdf2')pdf()});
+
+function build(){
+  const t=sum(S.pct),D=new jspdf.jsPDF({unit:'mm',format:'letter'}),W=216,L=18,E=W-18,c=S.c;let y;
+  const txt=(s,x,y,o={})=>{D.setFont('helvetica',o.b?'bold':'normal');D.setFontSize(o.z||10.5);D.setTextColor(...(o.c||[18,22,43]));D.text(s,x,y,{align:o.a||'left'})};
+  const wrap=(s,w,z)=>{D.setFont('helvetica','normal');D.setFontSize(z||10.5);return D.splitTextToSize(s,w)};
+  const G=[86,92,120],hoy=new Date(),ven=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+Math.floor(n(c.dias))),F=d=>d.toLocaleDateString('es-GT',{day:'numeric',month:'long',year:'numeric'});
+  D.setFillColor(35,64,216);D.rect(0,0,W,38,'F');
+  txt('Cotización',L,19,{b:1,z:25,c:[255,255,255]});txt('Impresión 3D',L,28,{z:12,c:[255,255,255]});
+  const no=(S.num||'1').padStart(3,'0');txt('No. '+no,E,19,{b:1,z:14,c:[255,255,255],a:'right'});txt(F(hoy),E,28,{z:11,c:[255,255,255],a:'right'});
+  y=52;txt('De',L,y,{c:G,z:9.5});txt('Para',112,y,{c:G,z:9.5});
+  const de=wrap(c.marca||' ',84,12),pa=wrap(S.cliente||'Cliente',84,12);txt(de,L,y+6,{b:1,z:12});txt(pa,112,y+6,{b:1,z:12});
+  y+=6+Math.max(de.length,pa.length)*5;if(c.contacto){const l=wrap(c.contacto,84);txt(l,L,y+1);y+=l.length*5}
+  y+=9;
+  const head=()=>{D.setFillColor(18,22,43);D.rect(L,y,E-L,9,'F');const w={c:[255,255,255],b:1,z:10};txt('Descripción',L+3,y+6,w);txt('Cantidad',132,y+6,{...w,a:'right'});txt('Precio c/u',164,y+6,{...w,a:'right'});txt('Total',E-3,y+6,{...w,a:'right'});y+=9};
+  const room=h=>{if(y+h>262){D.addPage();y=20;return true}};
+  head();
+  S.items.forEach((i,x)=>{const a=t.rows[x],nm=wrap(i.name||'Pieza '+(x+1),88,11),sub=wrap('Material: '+a.f+(c.detalle?`. ${fmtT(a.h).trim()} de impresión, ${+a.g.toFixed(1)} g${a.q>1?' en total':''}`:''),88,9.5),h=nm.length*5+sub.length*4.4+7;
+    if(room(h))head();
+    txt(nm,L+3,y+6.5,{b:1,z:11});txt(sub,L+3,y+6.5+nm.length*5,{c:G,z:9.5});
+    txt(String(a.q),132,y+6.5,{a:'right'});txt(Q(a.u),164,y+6.5,{a:'right'});txt(Q(a.tot),E-3,y+6.5,{a:'right',b:1});
+    y+=h;D.setDrawColor(201,205,224);D.line(L,y,E,y)});
+  room(40);y+=9;
+  if(t.iva){txt('Subtotal',150,y,{a:'right',c:G});txt(Q(t.tot),E-3,y,{a:'right'});y+=6.5;txt(`IVA (${n(c.ivap)}%)`,150,y,{a:'right',c:G});txt(Q(t.iva),E-3,y,{a:'right'});y+=5}
+  D.setFillColor(255,138,31);D.roundedRect(112,y,E-112,16,2,2,'F');txt('Total',117,y+10.5,{b:1,z:13});txt(Q(t.total),E-4,y+10.8,{b:1,z:18,a:'right'});y+=28;
+  if(S.notas.trim()){const l=wrap(S.notas,E-L);room(8+Math.min(l.length*5,60));txt('Notas',L,y,{b:1});y+=6;l.forEach(s=>{room(6);txt(s,L,y);y+=5});y+=4}
+  if(n(c.dias)){room(8);txt('Precios en quetzales. Cotización válida hasta el '+F(ven)+'.',L,y,{c:G,z:9.5})}
+  const cl=(S.cliente||'').normalize('NFD').replace(/[^\w -]/g,'').trim().replace(/\s+/g,'-');
+  return{D,name:`Cotizacion-${no.replace(/[^\w-]/g,'')}${cl?'-'+cl:''}.pdf`};
+}
+const dl=(async()=>{try{return await window.claude?.use?.('downloads')}catch(e){return null}})();
+async function pdf(){
+  const bad=S.items.find(i=>!hrs(i)||!n(i.g));
+  if(bad){say(`Falta el tiempo o los gramos de "${bad.name||'la pieza sin nombre'}".`);$(bad.id+(hrs(bad)?'-g':'-h')).focus();return}
+  if(!window.jspdf){say('No cargó el generador de PDF. Revisa tu internet y recarga la página.');return}
+  try{const{D,name}=build();
+    if(window.claude?.use){const d=await dl;if(!d){say('La descarga no está disponible en esta vista. Abre la página con tu cuenta de Claude.');return}await d.save({filename:name,data:D.output('blob')})}
+    else D.save(name);
+    say('PDF listo: '+name)}
+  catch(e){say('No se descargó el PDF. Vuelve a intentarlo.')}
+}
+window._build=build;
+function start(d){
+  let o=d&&d.items?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(o&&o.items?.length&&o.c?.fils?.length)S={...S,...o,c:{...copy(BASE),...o.c}};
+  all();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+start(null);
+if(window.claude?.hot?.ready)window.claude.hot.ready(d=>{if(d&&d.items)start(d)});else if(window.claude?.hot?.data)start(window.claude.hot.data);
+}
+</script>
+</body>
+</html>
