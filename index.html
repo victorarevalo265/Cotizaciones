@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cotizador de impresión 3D</title>
-<meta name="claude:search" content="Cotizador de impresiones 3D en quetzales. Se escriben el tiempo de impresión, los gramos y el tiempo de trabajo, y calcula filamento, luz, desgaste de la impresora, fallas, ganancia y precio final. Permite varios ítems y copias y descarga la cotización en PDF. Muestra el precio como una torre de capas de colores. Calculadora de costos, presupuesto, 3D print cost calculator.">
+<meta name="claude:search" content="Cotizador de impresiones 3D en quetzales. Se escriben el tiempo de impresión, los gramos y el tiempo de trabajo, y calcula filamento, luz, desgaste de la impresora, fallas, ganancia y precio final. Permite varios ítems y copias y descarga la cotización en PDF. Tiene vista previa del PDF y un apartado de cotizaciones guardadas, tipo Excel, con estado y totales de ventas, ganancia, gastos y filamento. Calculadora de costos, presupuesto, 3D print cost calculator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>
@@ -27,7 +27,8 @@ button:hover{border-color:currentColor}
 <body>
 
 <style>
-header{padding-block:26px 20px}
+header{padding-block:26px 16px}
+.tabs{display:flex;gap:8px;margin-bottom:24px}.tabs button{border-radius:99px;padding-inline:20px}.tabs [aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
 main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);gap:32px;align-items:start;padding-bottom:48px}
 .item{padding:20px 0 22px;border-top:2px solid var(--ink)}
@@ -49,6 +50,8 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);gap:
   <button id="nueva">Nueva cotización</button>
 </div></header>
 
+<nav class="wrap tabs" aria-label="Secciones"><button data-view="cotizar">Cotizar</button><button data-view="lista">Cotizaciones <span id="cuenta"></span></button></nav>
+<div id="v1">
 <div class="wrap"><main>
 <section aria-label="Piezas">
   <p id="ej" class="soft" style="margin-bottom:10px" hidden>La pieza de abajo es un ejemplo: escribe encima.</p>
@@ -59,8 +62,8 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);gap:
   <p class="soft" style="margin-top:6px">El cliente ve piezas y precios; nunca tus costos ni tu ganancia.</p>
   <div class="cols">
     <section><label>Cliente<input id="cliente" data-s="cliente" placeholder="Nombre del cliente"></label>
-      <div class="two"><label>Cotización No.<input id="num" data-s="num" inputmode="numeric"></label><label>Válida por<span class="unit"><input id="dias" data-c="dias" inputmode="numeric"><i>días</i></span></label></div></section>
-    <section><label>Tu nombre o marca<input id="marca" data-c="marca"></label><label>Tu teléfono o correo<input id="contacto" data-c="contacto" placeholder="Opcional"></label></section>
+      <div class="two"><label>Cotización No.<input id="num" data-s="num" inputmode="numeric"></label><label>Fecha<input id="fecha" data-s="fecha" type="date"></label></div></section>
+    <section><label>Tu nombre o marca<input id="marca" data-c="marca"></label><div class="two"><label>Tu contacto<input id="contacto" data-c="contacto" placeholder="Opcional"></label><label>Válida por<span class="unit"><input id="dias" data-c="dias" inputmode="numeric"><i>días</i></span></label></div></section>
     <section><label>Notas<textarea id="notas" data-s="notas" placeholder="Ej. Entrega en 3 días, 50% de anticipo"></textarea></label>
       <label class="chk"><input type="checkbox" id="detalle" data-c="detalle">Mostrar tiempo y gramos en el PDF</label></section>
   </div>
@@ -81,12 +84,20 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);gap:
 .lay span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}.lay small{font-weight:400;font-size:13px}
 .bed{height:12px;margin:2px -10px 0;border-radius:3px;background:#0c1026}
 .noz{display:block;margin:0 auto -1px 62%}
+.sw{display:grid;grid-template-columns:1fr 1.5fr;gap:4px;padding:4px;margin-bottom:18px;border-radius:10px;background:#0c10264d}.sw button{border:0;color:#fff;padding:0 6px}.sw [aria-pressed=true]{background:#fff;color:#12162b}
+.gh{width:100%;margin-top:10px;color:#fff;border-color:#8c9dff}.gh:disabled{border-color:#0000;cursor:default}
+.hojas{display:grid;gap:12px}.hojas svg{display:block;width:100%;height:auto;background:#fff;border-radius:3px;box-shadow:0 6px 18px #0c102659}.hojas p{font-size:15px}
+dialog{width:min(860px,96vw);max-width:none;max-height:94dvh;padding:0;border:0;border-radius:12px;background:#59607d;color:#fff;overflow:auto}dialog::backdrop{background:#0c1026b3}
+.dtop{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 16px;background:#12162b;z-index:1}.dtop button{color:#fff;border-color:#8c9dff}.dtop #pdf3{background:#ff8a1f;border-color:#ff8a1f;color:#12162b}dialog .hojas{padding:16px}
 .pdf{width:100%;min-height:54px;margin-top:20px;background:#ff8a1f;border-color:#ff8a1f;color:#12162b;font-size:17px;font-weight:700}
 .msg{margin-top:10px;font-size:15px;min-height:22px}
 .bar{display:none}
-@media(max-width:860px){.res{position:static}.bar{display:flex;position:sticky;bottom:0;z-index:5;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--blue);color:#fff;font-weight:700;font-size:22px}.bar button{color:#12162b;background:#ff8a1f;border-color:#ff8a1f}}
+@media(max-width:860px){.res{position:static}.bar{display:flex;position:sticky;bottom:0;z-index:5;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--blue);color:#fff;font-weight:700;font-size:22px}.bar button{color:#fff;border-color:#8c9dff;padding:0 12px}.bar #pdf2{color:#12162b;background:#ff8a1f;border-color:#ff8a1f}}
 </style>
-<section class="res" aria-label="Precio">
+<section class="res" aria-label="Precio y vista previa">
+  <div class="sw"><button data-pv="0">Precio</button><button data-pv="1">Vista previa del PDF</button></div>
+  <div id="pv" hidden><div class="hojas" data-hojas></div><button id="ver" class="gh">Ver en grande</button></div>
+  <div id="pr">
   <span class="lab">Precio a cobrar</span>
   <div class="big" id="total" aria-live="polite"></div>
   <p id="gana"></p>
@@ -96,7 +107,9 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);gap:
     <svg class="noz" width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><path d="M6 0h32v16H6z" fill="#c9cde0"/><path d="M24 0h14v16H24z" fill="#9aa1c2"/><path d="M10 16h24l-8 14h-8z" fill="#e2a63a"/><path d="M24 16h10l-8 14h-2z" fill="#b97d1c"/><path d="M20 30h4v6h-4z" fill="#3ddc97"/></svg>
     <div id="tower"></div><div class="bed"></div>
   </div>
+  </div>
   <button class="pdf" id="pdf">Descargar PDF</button>
+  <button class="gh" id="guardar"></button>
   <p class="msg" id="msg" role="status"></p>
 </section>
 </main></div>
@@ -112,6 +125,7 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);gap:
 <div class="band"><div class="wrap">
   <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><h2>Tus valores fijos</h2><button id="reset">Volver a los originales</button></div>
   <p class="soft" style="margin-top:6px">Se guardan en este navegador. Cámbialos solo cuando cambie algo.</p>
+  <p id="viejo" style="margin-top:10px" hidden>Estos son los valores con los que guardaste esta cotización. <button id="hoy">Usar los de hoy</button></p>
   <div class="cols fix">
     <section><h3>Filamentos</h3><div id="fils" style="display:grid;gap:12px"></div><button id="addfil">+ Agregar filamento</button><p class="soft">El precio del PLA es el tuyo. PETG y TPU son estimados: corrígelos con lo que pagues.</p></section>
     <section><h3>Luz</h3><p class="out"><b id="oluz"></b>por hora de impresión</p>
@@ -128,7 +142,40 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);gap:
       <label>Porcentaje de IVA<span class="unit"><input id="ivap" data-c="ivap" inputmode="decimal"><i>%</i></span></label></section>
   </div>
 </div></div>
-<div class="bar"><span><span id="total2"></span><small id="msg2" style="display:block;font-size:13px;font-weight:400"></small></span><button id="pdf2">Descargar PDF</button></div>
+<div class="bar"><span><span id="total2"></span><small id="msg2" style="display:block;font-size:13px;font-weight:400"></small></span><span style="display:flex;gap:8px;flex:none"><button id="ver2">Vista previa</button><button id="pdf2">PDF</button></span></div>
+</div>
+
+<style>
+.tot{background:var(--blue);color:#fff;padding-block:32px}
+.tot .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 48px;align-items:center}
+.nums{display:flex;flex-wrap:wrap;gap:14px 36px;margin-top:20px}.nums div{font-size:15px;color:#dfe4ff}.nums b{display:block;font-size:26px;line-height:1.2;color:#fff;font-variant-numeric:tabular-nums}
+.fils{margin-top:18px;font-size:16px}
+.filt{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end;padding-block:28px 14px}
+@media(max-width:700px){.filt{grid-template-columns:1fr 1fr}.filt>:first-child,.filt>:last-child{grid-column:1/-1}}
+.scroll{overflow-x:auto;border-block:2px solid var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}th{font-weight:500;font-size:14px;color:var(--soft);white-space:nowrap}
+.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td.d{min-width:190px;max-width:320px;overflow-wrap:anywhere}td.cl{min-width:110px;overflow-wrap:anywhere}td small{display:block;color:var(--soft);font-size:13px}
+tfoot td{border:0;border-top:2px solid var(--ink);font-weight:700}
+td select{width:124px;height:44px;margin:-8px 0;padding:0 8px;font-size:15px;color:#12162b;border-color:#0000}.vendida{background:#3ddc97}.espera{background:#ffd23f}.no{background:#c9cde0}td select option{background:#fff}
+.ac{display:flex;gap:4px;margin-top:10px;width:124px}.ac button{flex:1;min-height:38px;padding:0;border-color:#0000;color:var(--link);font-size:14px}.ac button:hover{border-color:currentColor}
+.vac{padding:36px 0;font-size:17px}
+</style>
+<div id="v2" hidden>
+  <div class="tot"><div class="wrap">
+    <div><span id="tper" style="color:#dfe4ff"></span><div class="big" id="tven"></div><p id="tesp"></p>
+      <div class="nums" id="tnum"></div><p class="fils" id="tfil"></p></div>
+    <div id="ttower" aria-label="En qué se repartió lo vendido"></div>
+  </div></div>
+  <div class="wrap">
+    <div class="filt"><label>Buscar<input id="buscar" type="search" placeholder="Cliente, pieza o número"></label>
+      <label>Estado<select id="fest"><option value="">Todas</option><option value="vendida">Vendidas</option><option value="espera">En espera</option><option value="no">No se hicieron</option></select></label>
+      <label>Mes<select id="fmes"></select></label><button id="csv">Descargar para Excel</button></div>
+    <p class="msg" id="msg3" role="status"></p>
+    <div class="scroll" id="tabla" tabindex="0" aria-label="Tabla de cotizaciones"></div>
+    <p class="soft" id="donde" style="padding-block:14px 48px"></p>
+  </div>
+</div>
+<dialog id="dlg" aria-label="Vista previa del PDF"><div class="dtop"><b>Vista previa</b><span style="display:flex;gap:8px"><button id="pdf3">Descargar PDF</button><button id="cerrar">Cerrar</button></span></div><div class="hojas" data-hojas></div></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -143,7 +190,7 @@ const BASE={fils:[{id:'pla',n:'PLA',p:'250',g:'1000'},{id:'petg',n:'PETG',p:'250
 const PCT=[[20,'Amigos'],[32,'Económico'],[50,'Recomendado'],[75,'Con diseño'],[100,'Urgente']];
 let uid=Date.now();
 const blank=()=>({id:'i'+uid++,name:'',h:'',m:'',g:'',fil:S.c.fils[0].id,lab:'15',ext:'',qty:'1',mode:'una'});
-let S={c:copy(BASE),items:[],pct:50,otro:'',cliente:'',num:'1',notas:''}, undo=null;
+let S={c:copy(BASE),items:[],pct:50,otro:'',cliente:'',num:'1',notas:'',fecha:'',qid:'',sig:'',base:null,view:'cotizar',pv:false}, undo=null;
 S.items=[{...blank(),name:'Pieza de ejemplo',h:'3',m:'30',g:'85',ex:true}];
 
 const rates=()=>{const c=S.c,hrs=n(c.anios)*365*n(c.hdia);return{luz:n(c.watts)/1000*n(c.kwh),maq:hrs?(n(c.maq)+n(c.mant)*n(c.anios))/hrs:0}};
@@ -161,6 +208,9 @@ function sum(pct){
   t.rows=S.items.map(i=>calc(i,pct));t.rows.forEach(x=>{for(const k in t)if(k!=='rows')t[k]+=x[k]});
   t.iva=S.c.iva?r2(t.tot*n(S.c.ivap)/100):0;t.total=r2(t.tot+t.iva);return t;
 }
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dia=()=>/^\d{4}-\d\d-\d\d$/.test(S.fecha)?S.fecha:iso(new Date());
+const local=f=>{const[a,b,c]=String(f).split('-').map(Number);return new Date(a,b-1,c)};
 const fmtT=h=>{const m=Math.round(h*60);return (m>=60?Math.floor(m/60)+' h':'')+(m%60||m<60?(m>=60?' ':'')+m%60+' min':'')};
 
 const inp=(i,k,u,ph='0')=>`<input id="${i.id}-${k}" data-i="${i.id}" data-k="${k}" inputmode="decimal" placeholder="${ph}" value="${esc(i[k])}">${u?`<i>${u}</i>`:''}`;
@@ -185,32 +235,133 @@ function drawFils(){
 function drawGan(){
   $('gan').innerHTML=PCT.map(([p,l])=>`<button data-p="${p}"><b>${p}%</b>${l}<br><span></span></button>`).join('')+`<label id="olab">Otro %<input id="otro" inputmode="decimal" placeholder="%" value="${esc(S.otro)}"></label>`;
 }
-function fields(){document.querySelectorAll('[data-c],[data-s]').forEach(e=>{const v=e.dataset.c?S.c[e.dataset.c]:S[e.dataset.s];if(e.type==='checkbox')e.checked=!!v;else e.value=v??''})}
+function fields(){document.querySelectorAll('[data-c],[data-s]').forEach(e=>{const v=e.dataset.c?S.c[e.dataset.c]:S[e.dataset.s];if(e.type==='checkbox')e.checked=!!v;else e.value=v??''});$('fecha').value=dia()}
+function capas(t,k){
+  const g=t.gan??t.tot-t.cost,T=t.total||1;
+  return [['IVA',t.iva,'#c9cde0'],['Tu ganancia',g,'#3ddc97'],['Extras',t.ext,'#ffffff'],['Tu trabajo',t.lab,'#ff9ec4'],['Reserva por fallas',t.falla,'#c7a6ff'],['Impresora',t.maq,'#ffd23f'],['Luz',t.luz,'#7fe3ff'],['Filamento',t.fil,'#ff8a1f']].filter(l=>l[1]>.004)
+  .map(l=>`<div class="lay" style="background-color:${l[2]};height:${32+Math.round(l[1]/T*k)}px"><span>${l[0]}</span><span>${Q(l[1])} <small>${(l[1]/T*100).toFixed(0)}%</small></span></div>`).join('');
+}
+const firma=()=>JSON.stringify([S.items.map(({id,ex,...r})=>r),S.pct,S.otro,S.cliente,S.num,S.notas,dia(),S.c]);
+function vista(){
+  const L=S.view==='lista';$('v1').hidden=L;$('v2').hidden=!L;
+  document.querySelectorAll('[data-view]').forEach(b=>b.dataset.view===S.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+function hojas(){
+  const on=$('dlg').open;if(!S.pv&&!on)return;let h;
+  try{h=build().svg}catch(e){h='<p>No cargó la vista previa. Revisa tu internet y recarga la página.</p>'}
+  document.querySelectorAll('[data-hojas]').forEach(e=>e.innerHTML=h);
+}
 function update(){
+  $('pr').hidden=S.pv;$('pv').hidden=!S.pv;document.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.pv==='1')===S.pv));
+  $('viejo').hidden=!S.base;const ok=S.qid&&S.sig===firma();$('guardar').disabled=!!ok;$('guardar').textContent=ok?'Guardada en Cotizaciones':S.qid?'Guardar cambios':'Guardar en Cotizaciones';
+  vista();hojas();
   const t=sum(S.pct),R=rates();
   $('total').textContent=$('total2').textContent=Q(t.total);
   $('gana').textContent=`Te cuesta ${Q(t.cost)} y ganas ${Q(t.tot-t.cost)}, aparte de tu trabajo.`;
   const isP=PCT.some(p=>p[0]===S.pct)&&!S.otro;
   $('gan').querySelectorAll('button').forEach(b=>{const p=+b.dataset.p;b.setAttribute('aria-pressed',isP&&p===S.pct);b.querySelector('span').textContent=Q(sum(p).total)});
   $('olab').className=isP?'':'on';
-  const L=[['IVA',t.iva,'#c9cde0'],['Tu ganancia',t.tot-t.cost,'#3ddc97'],['Extras',t.ext,'#ffffff'],['Tu trabajo',t.lab,'#ff9ec4'],['Reserva por fallas',t.falla,'#c7a6ff'],['Impresora',t.maq,'#ffd23f'],['Luz',t.luz,'#7fe3ff'],['Filamento',t.fil,'#ff8a1f']].filter(l=>l[1]>.004);
-  $('tower').innerHTML=L.map(l=>`<div class="lay" style="background-color:${l[2]};height:${32+Math.round(l[1]/(t.total||1)*130)}px"><span>${l[0]}</span><span>${Q(l[1])} <small>${(l[1]/(t.total||1)*100).toFixed(0)}%</small></span></div>`).join('');
+  $('tower').innerHTML=capas(t,130);
   S.items.forEach((i,x)=>{const a=t.rows[x];$(i.id+'-seg').hidden=a.q<2;$(i.id+'-o1').textContent=`${fmtT(a.h)}, ${+a.g.toFixed(1)} g de ${a.f}${a.q>1?' en total':''}`;$(i.id+'-o2').textContent=a.q>1?`${a.q} × ${Q(a.u)} = ${Q(a.tot)}`:Q(a.tot)});
   $('oluz').textContent=Q(R.luz);$('omaq').textContent=Q(R.maq);$('ej').hidden=!S.items.some(i=>i.ex);
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 }
-function all(){drawItems();drawFils();drawGan();fields();update()}
-function say(t,un){const m=$('msg');m.textContent=$('msg2').textContent=t;undo=un||null;if(un){const b=document.createElement('button');b.textContent='Deshacer';b.style.cssText='margin-left:10px;color:#fff;border-color:#8c9dff';b.onclick=()=>{S=undo;all();say('Listo, recuperado.')};m.append(b)}}
+function all(){drawItems();drawFils();drawGan();fields();update();lista()}
+function say(t,un){
+  $('msg2').textContent=t;undo=un||null;
+  for(const m of[$('msg'),$('msg3')]){m.textContent=t;if(un){const b=document.createElement('button');b.textContent='Deshacer';b.style.cssText='margin-left:10px;color:inherit';b.onclick=async()=>{const u=undo;if(!u)return;if(typeof u==='function'){try{await u();say('Listo, recuperado.')}catch(e){say('No se pudo recuperar. Intenta otra vez.',u)}}else{S={...u,view:S.view};all();say('Listo, recuperado.')}};m.append(b)}}
+}
+/* ---------- Cotizaciones guardadas ---------- */
+const RK='cotizador3d-guardadas',EST={espera:'En espera',vendida:'Vendida',no:'No se hizo'};
+let recs=[],listo=false,col=null,aviso='';
+const boot=(async()=>{
+  await 0; // deja que el resto del script se declare
+  let db=null;if(window.claude?.use)try{db=await window.claude.use('db')}catch(e){}
+  if(db){col=db.collection('cotizaciones');
+    const tm=setTimeout(()=>{if(!listo){aviso='Tus cotizaciones están tardando en cargar. Revisa tu internet.';lista()}},10000);
+    col.onSnapshot(q=>{recs=q.docs.map(d=>({...d.data(),id:d.id}));if(!q.metadata.fromCache){listo=true;aviso='';clearTimeout(tm)}lista()},()=>{clearTimeout(tm);aviso='Se perdió la conexión con tus cotizaciones. Recarga la página.';lista()});
+  }else{try{recs=JSON.parse(localStorage.getItem(RK))||[]}catch(e){}listo=true;lista()}
+})();
+async function poner(r){await boot;if(col)return col.doc(r.id).set(r);const n=recs.filter(x=>x.id!==r.id).concat(r);localStorage.setItem(RK,JSON.stringify(n));recs=n;lista()}
+async function quitar(id){await boot;if(col)return col.doc(id).delete();const n=recs.filter(x=>x.id!==id);localStorage.setItem(RK,JSON.stringify(n));recs=n;lista()}
+const sigNum=()=>String(Math.max(0,...recs.map(r=>parseInt(r.num)||0))+1);
+// Asigna identidad y evita repetir número; devuelve el registro completo
+function registro(){
+  if(!S.qid){if(recs.some(r=>r.num===S.num)){S.num=sigNum();$('num').value=S.num}S.qid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+  if(!S.num.trim()){S.num=sigNum();$('num').value=S.num}
+  const t=sum(S.pct),fg=[],v={};
+  t.rows.forEach(a=>{const f=fg.find(x=>x.n===a.f);f?f.g+=a.g:fg.push({n:a.f,g:a.g})});
+  for(const k of['fil','luz','maq','falla','lab','ext','iva','total'])v[k]=r2(t[k]);
+  return{id:S.qid,num:S.num,f:dia(),cliente:S.cliente.trim(),desc:S.items.map((i,x)=>(t.rows[x].q>1?t.rows[x].q+' × ':'')+(i.name||'Pieza '+(x+1))).join(', '),notas:S.notas.trim(),estado:recs.find(r=>r.id===S.qid)?.estado||'espera',pz:t.rows.reduce((a,x)=>a+x.q,0),g:r2(t.rows.reduce((a,x)=>a+x.g,0)),h:t.rows.reduce((a,x)=>a+x.h,0),fg,...v,gan:r2(t.tot-t.cost),ts:Date.now(),
+    s:JSON.stringify({items:S.items.map(({ex,...i})=>i),pct:S.pct,otro:S.otro,cliente:S.cliente,num:S.num,notas:S.notas,fecha:dia(),c:S.c})};
+}
+async function guardar(){const r=registro(),f=firma(),q=S.qid;await poner(r);if(S.qid===q){S.sig=f;update()}return r}
+function falta(){
+  const bad=S.items.find(i=>!hrs(i)||!n(i.g));if(!bad)return false;
+  say(`Falta el tiempo o los gramos de "${bad.name||'la pieza sin nombre'}".`);if($('dlg').open)$('dlg').close();$(bad.id+(hrs(bad)?'-g':'-h')).focus();return true;
+}
+const mesN=m=>{const t=local(m+'-01').toLocaleDateString('es-GT',{month:'long',year:'numeric'});return t[0].toUpperCase()+t.slice(1)};
+const base=()=>{const q=$('buscar').value.trim().toLowerCase(),m=$('fmes').value;return recs.filter(r=>(!m||r.f.startsWith(m))&&(!q||[r.num,r.cliente,r.desc,r.notas].join(' ').toLowerCase().includes(q)))};
+const filas=()=>base().filter(r=>!$('fest').value||r.estado===$('fest').value).sort((a,b)=>b.f.localeCompare(a.f)||b.ts-a.ts);
+const gasto=r=>r.fil+r.luz+r.maq+r.falla+r.ext,tt=(L,k)=>L.reduce((a,r)=>a+(typeof k==='function'?k(r):r[k]),0);
+const gr=x=>x.toLocaleString('en-US',{maximumFractionDigits:1})+' g';
+function lista(){
+  $('cuenta').textContent=recs.length?`(${recs.length})`:'';
+  const ms=[...new Set(recs.map(r=>r.f.slice(0,7)))].sort().reverse(),cur=$('fmes').value;
+  $('fmes').innerHTML='<option value="">Todos</option>'+ms.map(m=>`<option value="${esc(m)}">${esc(mesN(m))}</option>`).join('');$('fmes').value=ms.includes(cur)?cur:'';
+  const B=base(),V=B.filter(r=>r.estado==='vendida'),E=B.filter(r=>r.estado==='espera'),F=filas(),T={};
+  for(const k of['fil','luz','maq','falla','lab','ext','iva','gan','total'])T[k]=tt(V,k);
+  $('tper').textContent='Has vendido'+($('fmes').value?' en '+mesN($('fmes').value).toLowerCase():'')+($('buscar').value.trim()?', según tu búsqueda':'');
+  $('tven').textContent=Q(T.total);
+  $('tesp').textContent=`${V.length} ${V.length===1?'cotización vendida':'cotizaciones vendidas'}. En espera: ${E.length}, por ${Q(tt(E,'total'))}.`;
+  $('tnum').innerHTML=[['Ganancia',Q(T.gan)],['Tu trabajo',Q(T.lab)],['Gastado',Q(tt(V,gasto))],['Horas impresas',fmtT(tt(V,'h'))],['Piezas',tt(V,'pz')]].map(x=>`<div><b>${esc(x[1])}</b>${x[0]}</div>`).join('');
+  const fg={};V.forEach(r=>r.fg.forEach(x=>fg[x.n]=(fg[x.n]||0)+x.g));
+  $('tfil').textContent=V.length?`Filamento usado: ${gr(tt(V,'g'))} (${Object.entries(fg).map(([k,g])=>k+' '+gr(g)).join(', ')}).`:'';
+  $('ttower').innerHTML=V.length?capas(T,90)+'<div class="bed"></div>':'<p>Cuando marques una cotización como Vendida, aquí verás en qué se repartió el dinero.</p>';
+  const c=(x,k='')=>`<td class="${k}">${x}</td>`;
+  $('tabla').innerHTML=F.length?`<table><thead><tr><th>No.</th><th>Fecha</th><th>Cliente</th><th>Descripción</th><th>Estado</th><th class="r">Total</th><th class="r">Ganancia</th><th class="r">Trabajo</th><th class="r">Gastado</th><th class="r">Filamento</th><th class="r">Tiempo</th></tr></thead><tbody>${F.map(r=>`<tr>${c(esc(r.num))}${c(esc(local(r.f).toLocaleDateString('es-GT',{day:'2-digit',month:'2-digit',year:'numeric'})),'r')}${c(esc(r.cliente||'Sin nombre'),'cl')}${c(esc(r.desc)+(r.notas?`<small>${esc(r.notas)}</small>`:''),'d')}<td><select id="e-${esc(r.id)}" data-est="${esc(r.id)}" class="${r.estado in EST?r.estado:''}" aria-label="Estado de la cotización ${esc(r.num)}">${Object.entries(EST).map(([k,v])=>`<option value="${k}"${k===r.estado?' selected':''}>${v}</option>`).join('')}</select><div class="ac"><button data-open="${esc(r.id)}">Abrir</button><button data-rm="${esc(r.id)}">Borrar</button></div></td>${c(Q(r.total),'r')}${c(Q(r.gan),'r')}${c(Q(r.lab),'r')}${c(Q(gasto(r)),'r')}${c(gr(r.g),'r')}${c(fmtT(r.h),'r')}</tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Suma de estas ${F.length}</td>${c(Q(tt(F,'total')),'r')}${c(Q(tt(F,'gan')),'r')}${c(Q(tt(F,'lab')),'r')}${c(Q(tt(F,gasto)),'r')}${c(gr(tt(F,'g')),'r')}${c(fmtT(tt(F,'h')),'r')}</tr></tfoot></table>`
+    :`<p class="vac">${esc(aviso||(!listo?'Cargando tus cotizaciones…':recs.length?'Ninguna cotización coincide con lo que buscas.':'Todavía no hay cotizaciones. Se guardan solas al descargar el PDF, o con el botón Guardar en Cotizaciones.'))}</p>`;
+  $('csv').disabled=!F.length;
+  $('donde').textContent=F.length&&aviso?aviso:!listo?'':col?'Guardado en tu cuenta de Claude: lo ves desde cualquier dispositivo.':'Guardado solo en este navegador. Si borras sus datos, se pierden: descarga una copia para Excel de vez en cuando.';
+}
+function abrir(id){
+  const r=recs.find(x=>x.id===id);if(!r)return;const old=copy(S);let d;try{d=JSON.parse(r.s)}catch(e){return say('Esta cotización no se pudo abrir.')}
+  const hoy=S.base||copy(S.c);
+  S={...S,...d,items:d.items.map(i=>({...i,id:'i'+uid++})),c:{...copy(BASE),...d.c,marca:S.c.marca,contacto:S.c.contacto},base:hoy,qid:id,view:'cotizar'};
+  S.sig=firma();all();scrollTo(0,0);say(`Abriste la cotización No. ${r.num}.`,old);
+}
+async function archivo(name,data){
+  if(window.claude?.use){const d=await dl;if(!d)throw{code:'unavailable'};await d.save({filename:name,data})}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+}
+const porque=e=>e?.code==='declined'?'Cancelaste la descarga.':e?.code==='unavailable'?'La descarga no está disponible en esta vista.':'No se descargó. Vuelve a intentarlo.';
+async function csv(){
+  const z=v=>{v=String(v);if(/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},m=x=>r2(x).toFixed(2);
+  const L=[['No.','Fecha','Cliente','Descripción','Notas','Estado','Piezas','Total Q','Ganancia Q','Trabajo Q','Gastado Q','Filamento Q','Luz Q','Impresora Q','Fallas Q','Extras Q','IVA Q','Filamento g','Horas'].map(z).join(',')];
+  filas().forEach(r=>L.push([z(r.num),r.f,z(r.cliente),z(r.desc),z(r.notas),z(EST[r.estado]||''),r.pz,...[r.total,r.gan,r.lab,gasto(r),r.fil,r.luz,r.maq,r.falla,r.ext,r.iva,r.g,r.h].map(m)].join(',')));
+  try{await archivo('Cotizaciones-3D.csv',new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'}));say('Archivo listo. Ábrelo con Excel.')}catch(e){say(porque(e))}
+}
 const find=id=>S.items.find(i=>i.id===id);
 
-addEventListener('input',e=>{const d=e.target.dataset,v=e.target.type==='checkbox'?e.target.checked:e.target.value;
+addEventListener('input',async e=>{const d=e.target.dataset,v=e.target.type==='checkbox'?e.target.checked:e.target.value;
+  if(['buscar','fest','fmes'].includes(e.target.id))return lista();
+  if(d.est){const r=recs.find(x=>x.id===d.est);try{await poner({...r,estado:v});say(`No. ${r.num}: ${EST[v].toLowerCase()}.`)}catch(x){say('No se guardó el cambio. Intenta otra vez.');lista()}return}
   if(e.target.id==='otro'){S.otro=v;S.pct=v.trim()?n(v):50}
   else if(d.f){S.c.fils[d.f][d.k]=v;if(d.k==='n')drawItems()}
   else if(d.i){const i=find(d.i);i[d.k]=v;delete i.ex}
   else if(d.c)S.c[d.c]=v;else if(d.s)S[d.s]=v;else return;
   update()});
 addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.q){const i=find(d.i);i.qty=String(Math.max(1,qty(i)+ +d.q));$(i.id+'-qty').value=i.qty;update()}
+  if(d.view){S.view=d.view;update();lista();scrollTo(0,0)}
+  else if(d.pv){S.pv=d.pv==='1';update()}
+  else if(d.open)abrir(d.open)
+  else if(d.rm){const r=recs.find(x=>x.id===d.rm);quitar(r.id).then(()=>{if(S.qid===r.id){S.qid=S.sig='';update()}say(`Borraste la No. ${r.num}.`,()=>poner(r))}).catch(()=>say('No se borró. Intenta otra vez.'))}
+  else if(b.id==='ver'||b.id==='ver2'){$('dlg').showModal();hojas()}
+  else if(b.id==='cerrar')$('dlg').close();
+  else if(b.id==='csv')csv();
+  else if(b.id==='hoy'){S.c={...S.base,marca:S.c.marca,contacto:S.c.contacto};S.base=null;S.items.forEach(i=>{if(!S.c.fils.some(f=>f.id===i.fil))i.fil=S.c.fils[0].id});all();say('Ahora usa tus valores de hoy.')}
+  else if(b.id==='guardar'){if(falta())return;if(S.items.some(i=>i.ex))return say('Esa pieza es el ejemplo. Escribe la tuya y guárdala.');say('Guardando…');guardar().then(r=>say(`Guardada como No. ${r.num}. Cuando te la paguen, márcala Vendida en Cotizaciones.`)).catch(()=>say('No se guardó. Revisa tu internet e intenta otra vez.'))}
+  else if(d.q){const i=find(d.i);i.qty=String(Math.max(1,qty(i)+ +d.q));$(i.id+'-qty').value=i.qty;update()}
   else if(d.mode){find(d.i).mode=d.mode;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));update()}
   else if(d.dup){const x=S.items.findIndex(i=>i.id===d.dup),c={...S.items[x],id:'i'+uid++};delete c.ex;S.items.splice(x+1,0,c);drawItems();update();$(c.id+'-name').focus()}
   else if(d.del){const old=copy(S);S.items=S.items.filter(i=>i.id!==d.del);drawItems();update();say('Ítem quitado.',old)}
@@ -218,50 +369,50 @@ addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;con
   else if(d.delf){const old=copy(S);S.c.fils.splice(+d.delf,1);S.items.forEach(i=>{if(!S.c.fils.some(f=>f.id===i.fil))i.fil=S.c.fils[0].id});drawFils();drawItems();update();say('Filamento quitado.',old)}
   else if(b.id==='add'){const i=blank();S.items.push(i);drawItems();update();$(i.id+'-name').focus()}
   else if(b.id==='addfil'){S.c.fils.push({id:'f'+uid++,n:'Nuevo',p:'250',g:'1000'});drawFils();drawItems();update();$('f'+(S.c.fils.length-1)+'n').select()}
-  else if(b.id==='nueva'){const old=copy(S);S.items=[blank()];S.cliente=S.notas='';S.num=String((parseInt(S.num)||0)+1);S.pct=50;S.otro='';all();say('Cotización nueva.',old);$(S.items[0].id+'-name').focus()}
+  else if(b.id==='nueva'){const old=copy(S);S.items=[blank()];S.cliente=S.notas=S.fecha=S.qid=S.sig='';S.num=recs.length?sigNum():String((parseInt(S.num)||0)+(old.qid?1:0)||1);if(S.base){S.c={...S.base,marca:S.c.marca,contacto:S.c.contacto};S.base=null;S.items=[blank()]}S.view='cotizar';S.pct=50;S.otro='';all();say('Cotización nueva.',old);$(S.items[0].id+'-name').focus()}
   else if(b.id==='reset'){const old=copy(S);S.c={...copy(BASE),marca:S.c.marca,contacto:S.c.contacto};S.items.forEach(i=>{if(!S.c.fils.some(f=>f.id===i.fil))i.fil='pla'});all();say('Valores originales restaurados.',old)}
-  else if(b.id==='pdf'||b.id==='pdf2')pdf()});
+  else if(/^pdf\d?$/.test(b.id))pdf()});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 
 function build(){
-  const t=sum(S.pct),D=new jspdf.jsPDF({unit:'mm',format:'letter'}),W=216,L=18,E=W-18,c=S.c;let y;
-  const txt=(s,x,y,o={})=>{D.setFont('helvetica',o.b?'bold':'normal');D.setFontSize(o.z||10.5);D.setTextColor(...(o.c||[18,22,43]));D.text(s,x,y,{align:o.a||'left'})};
+  const t=sum(S.pct),D=new jspdf.jsPDF({unit:'mm',format:'letter'}),W=216,L=18,E=W-18,c=S.c;let y;const pg=[''],P=h=>pg[pg.length-1]+=h;
+  const box=(x,y,w,h,k,r=0)=>{D.setFillColor(...k);r?D.roundedRect(x,y,w,h,r,r,'F'):D.rect(x,y,w,h,'F');P(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="rgb(${k})"/>`)};
+  const txt=(s,x,y,o={})=>{D.setFont('helvetica',o.b?'bold':'normal');D.setFontSize(o.z||10.5);D.setTextColor(...(o.c||[18,22,43]));D.text(s,x,y,{align:o.a||'left'});const z=(o.z||10.5)*.352778;[].concat(s).forEach((l,i)=>P(`<text x="${x}" y="${y+i*z*1.15}" font-size="${z}" font-weight="${o.b?700:400}" text-anchor="${o.a==='right'?'end':'start'}" fill="rgb(${o.c||[18,22,43]})">${esc(l)}</text>`))};
   const wrap=(s,w,z)=>{D.setFont('helvetica','normal');D.setFontSize(z||10.5);return D.splitTextToSize(s,w)};
-  const G=[86,92,120],hoy=new Date(),ven=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+Math.floor(n(c.dias))),F=d=>d.toLocaleDateString('es-GT',{day:'numeric',month:'long',year:'numeric'});
-  D.setFillColor(35,64,216);D.rect(0,0,W,38,'F');
+  const G=[86,92,120],hoy=local(dia()),ven=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+Math.floor(n(c.dias))),F=d=>d.toLocaleDateString('es-GT',{day:'numeric',month:'long',year:'numeric'});
+  box(0,0,W,38,[35,64,216]);
   txt('Cotización',L,19,{b:1,z:25,c:[255,255,255]});txt('Impresión 3D',L,28,{z:12,c:[255,255,255]});
   const no=(S.num||'1').padStart(3,'0');txt('No. '+no,E,19,{b:1,z:14,c:[255,255,255],a:'right'});txt(F(hoy),E,28,{z:11,c:[255,255,255],a:'right'});
   y=52;txt('De',L,y,{c:G,z:9.5});txt('Para',112,y,{c:G,z:9.5});
   const de=wrap(c.marca||' ',84,12),pa=wrap(S.cliente||'Cliente',84,12);txt(de,L,y+6,{b:1,z:12});txt(pa,112,y+6,{b:1,z:12});
   y+=6+Math.max(de.length,pa.length)*5;if(c.contacto){const l=wrap(c.contacto,84);txt(l,L,y+1);y+=l.length*5}
   y+=9;
-  const head=()=>{D.setFillColor(18,22,43);D.rect(L,y,E-L,9,'F');const w={c:[255,255,255],b:1,z:10};txt('Descripción',L+3,y+6,w);txt('Cantidad',132,y+6,{...w,a:'right'});txt('Precio c/u',164,y+6,{...w,a:'right'});txt('Total',E-3,y+6,{...w,a:'right'});y+=9};
-  const room=h=>{if(y+h>262){D.addPage();y=20;return true}};
+  const head=()=>{box(L,y,E-L,9,[18,22,43]);const w={c:[255,255,255],b:1,z:10};txt('Descripción',L+3,y+6,w);txt('Cantidad',132,y+6,{...w,a:'right'});txt('Precio c/u',164,y+6,{...w,a:'right'});txt('Total',E-3,y+6,{...w,a:'right'});y+=9};
+  const room=h=>{if(y+h>262){D.addPage();pg.push('');y=20;return true}};
   head();
   S.items.forEach((i,x)=>{const a=t.rows[x],nm=wrap(i.name||'Pieza '+(x+1),88,11),sub=wrap('Material: '+a.f+(c.detalle?`. ${fmtT(a.h).trim()} de impresión, ${+a.g.toFixed(1)} g${a.q>1?' en total':''}`:''),88,9.5),h=nm.length*5+sub.length*4.4+7;
     if(room(h))head();
     txt(nm,L+3,y+6.5,{b:1,z:11});txt(sub,L+3,y+6.5+nm.length*5,{c:G,z:9.5});
     txt(String(a.q),132,y+6.5,{a:'right'});txt(Q(a.u),164,y+6.5,{a:'right'});txt(Q(a.tot),E-3,y+6.5,{a:'right',b:1});
-    y+=h;D.setDrawColor(201,205,224);D.line(L,y,E,y)});
+    y+=h;D.setDrawColor(201,205,224);D.line(L,y,E,y);P(`<path d="M${L} ${y}H${E}" stroke="#c9cde0" stroke-width=".2"/>`)});
   room(40);y+=9;
   if(t.iva){txt('Subtotal',150,y,{a:'right',c:G});txt(Q(t.tot),E-3,y,{a:'right'});y+=6.5;txt(`IVA (${n(c.ivap)}%)`,150,y,{a:'right',c:G});txt(Q(t.iva),E-3,y,{a:'right'});y+=5}
-  D.setFillColor(255,138,31);D.roundedRect(112,y,E-112,16,2,2,'F');txt('Total',117,y+10.5,{b:1,z:13});txt(Q(t.total),E-4,y+10.8,{b:1,z:18,a:'right'});y+=28;
+  box(112,y,E-112,16,[255,138,31],2);txt('Total',117,y+10.5,{b:1,z:13});txt(Q(t.total),E-4,y+10.8,{b:1,z:18,a:'right'});y+=28;
   if(S.notas.trim()){const l=wrap(S.notas,E-L);room(8+Math.min(l.length*5,60));txt('Notas',L,y,{b:1});y+=6;l.forEach(s=>{room(6);txt(s,L,y);y+=5});y+=4}
   if(n(c.dias)){room(8);txt('Precios en quetzales. Cotización válida hasta el '+F(ven)+'.',L,y,{c:G,z:9.5})}
   const cl=(S.cliente||'').normalize('NFD').replace(/[^\w -]/g,'').trim().replace(/\s+/g,'-');
-  return{D,name:`Cotizacion-${no.replace(/[^\w-]/g,'')}${cl?'-'+cl:''}.pdf`};
+  return{D,svg:pg.map((h,i)=>`<svg viewBox="0 0 215.9 279.4" role="img" aria-label="Página ${i+1} de la cotización" font-family="Helvetica,Arial,'Liberation Sans',sans-serif">${h}</svg>`).join(''),name:`Cotizacion-${no.replace(/[^\w-]/g,'')}${cl?'-'+cl:''}.pdf`};
 }
 const dl=(async()=>{try{return await window.claude?.use?.('downloads')}catch(e){return null}})();
 async function pdf(){
-  const bad=S.items.find(i=>!hrs(i)||!n(i.g));
-  if(bad){say(`Falta el tiempo o los gramos de "${bad.name||'la pieza sin nombre'}".`);$(bad.id+(hrs(bad)?'-g':'-h')).focus();return}
+  if(falta())return;
   if(!window.jspdf){say('No cargó el generador de PDF. Revisa tu internet y recarga la página.');return}
-  try{const{D,name}=build();
-    if(window.claude?.use){const d=await dl;if(!d){say('La descarga no está disponible en esta vista. Abre la página con tu cuenta de Claude.');return}await d.save({filename:name,data:D.output('blob')})}
-    else D.save(name);
-    say('PDF listo: '+name)}
-  catch(e){say('No se descargó el PDF. Vuelve a intentarlo.')}
+  // El ejemplo se puede descargar, pero no entra a tus cuentas
+  const ej=S.items.some(i=>i.ex);let g=null;if(!ej){g=guardar().then(()=>1,()=>0);update()}
+  let t;try{const{D,name}=build();await archivo(name,D.output('blob'));t='PDF listo: '+name+'.'}catch(e){t=porque(e)}
+  if(ej)return say(t+' Como es el ejemplo, no se guardó.');
+  say(t+(await g?' La cotización quedó guardada.':' Pero no se guardó en Cotizaciones: usa el botón Guardar.'));
 }
-window._build=build;
 function start(d){
   let o=d&&d.items?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(o&&o.items?.length&&o.c?.fils?.length)S={...S,...o,c:{...copy(BASE),...o.c}};
